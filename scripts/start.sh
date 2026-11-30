@@ -58,7 +58,11 @@ if [[ (-z "${CODABIX_INITIALIZED}" ) && (! -f "${CODABIX_PROJECT_DIR}/codabixdb.
         codabix settings "{ \"ProjectName\": \"${CODABIX_PROJECT_NAME}\" }" "--project-directory=${CODABIX_PROJECT_DIR}"
     fi
 
-    codabix set-admin-password "${CODABIX_ADMIN_PASSWORD}" "--project-directory=${CODABIX_PROJECT_DIR}"
+    # Pass the password via stdin instead of as argument, so that it doesn't appear in
+    # the process list (the command line of a process can be read by other users).
+    # Note: "printf" is a bash builtin (so it doesn't start a separate process), and
+    # "%s" ensures that no line break is appended.
+    printf '%s' "${CODABIX_ADMIN_PASSWORD}" | codabix set-admin-password "--project-directory=${CODABIX_PROJECT_DIR}"
 
     export CODABIX_INITIALIZED=true
 fi

@@ -229,15 +229,40 @@ volumes:
   db-data:
 ```
 
-### Changing the admin password in an existing project (in a running container)
+### Changing the admin password in an existing project
 
-To change the Codabix Admin Password in a running container, you can execute the following command, where 
-`<NEW-ADMIN-PASSWORD>` represents the new admin password, and `/home/codabix/data` is the path of the
-project directory in the container (where the volume was mapped to):
+In the following commands, `/home/codabix/data` is the path of the project directory in the container
+(where the volume was mapped to).
+
+#### In a running container
+
+To change the Codabix Admin Password in a running container, start the interactive Codabix Shell in the
+container, and then select the option `2) Reset Admin Password`:
 
 ```
-docker exec -it <container> codabix set-admin-password <NEW-ADMIN-PASSWORD> --project-directory=/home/codabix/data
+docker exec -it <container> codabix --no-engine-start --project-directory=/home/codabix/data
 ```
+
+The option `--no-engine-start` is required because Codabix is already running in the container, so the
+Codabix Shell must not try to start it again. The new password is then set by the running Codabix instance.
+
+> NOTE: Since Codabix v1.9, the command `codabix set-admin-password` can only be executed while Codabix is
+> not running for the project directory, so it cannot be used in a running container.
+
+#### While the container is stopped
+
+Alternatively, you can stop the container and set the password using a temporary container that uses the
+same volume (and the same image version). If no password is specified, it is read from the console without
+being displayed (since Codabix v1.9):
+
+```
+docker stop <container>
+docker run --rm -it -v <volume>:/home/codabix/data --entrypoint codabix ghcr.io/traeger-gmbh/codabix:<version> set-admin-password --project-directory=/home/codabix/data
+docker start <container>
+```
+
+If the project uses an external back-end database (e.g. MySQL), the temporary container needs to be able
+to reach the database server, e.g. by connecting it to the same network with `--network <network>`.
 
 ## Setting the license code
 
