@@ -5,8 +5,8 @@ FROM base as builder
 ARG TARGETPLATFORM
 
 ENV CODABIX_SETUP_FILE=/tmp/codabix.setup
-ENV VERSION=1.9.0
-ENV RELEASE_DATE=2026-11-30
+ENV VERSION=1.9.1
+ENV RELEASE_DATE=2026-12-03
 
 RUN apt-get update && apt-get install -y \
     curl
