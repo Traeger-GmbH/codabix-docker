@@ -315,6 +315,79 @@ a newer Codabix image, you will have to set the license again.
 
 For this reason, using the environment variable to set the license code is preferred.
 
+### Using a license that is bound to a machine code
+
+A license can be bound to a machine code, which Codabix determines from the hardware of the machine
+(among other things, from the MAC address of the network adapter).
+
+By default, a Docker container uses its own virtual network adapter. Its MAC address is assigned by Docker
+and is not related to the hardware; it can change e.g. when the container is recreated (for example after
+updating to a newer image). In this case the machine code changes as well, and the license is no longer valid.
+
+To use a license that is bound to a machine code, run the container in host network mode (`--network host`
+for __docker run__, `network_mode: host` for __docker-compose__). The container then uses the network adapters
+of the host, so that Codabix determines the machine code from the host's physical network adapter.
+
+**Please note:**
+
+* Host network mode is only suitable for this purpose with Docker Engine on Linux, but not with Docker Desktop
+  (on Windows, macOS or Linux). Docker Desktop runs the containers inside a virtual machine, so a container in
+  host network mode doesn't have access to the physical network adapters of the host. The machine code is then
+  not bound to the host's hardware, and it is not guaranteed to remain stable.
+  Additionally, as port mappings are ignored in host network mode, Codabix is then not reachable from the host
+  (e.g. via `http://localhost:8181`), unless the host networking feature of Docker Desktop is enabled in its
+  settings.
+* In host network mode, port mappings (`-p`, `ports:`) are ignored. Codabix and all servers configured in
+  Codabix (e.g. an OPC UA server) listen directly on the network interfaces of the host, and the container is
+  not isolated from the host's network. Make sure that the ports are not used by other applications on the
+  host, and protect them e.g. with the host's firewall as required.
+* In host network mode, the container cannot reach other containers by their service name (e.g. `db` in the
+  MySQL example above). Instead, publish the port of the other container and connect to it via `localhost`.
+* The machine code determined inside a container differs from the machine code determined by a Codabix
+  installation directly on the same host. Therefore, always determine the machine code inside the container,
+  as described below.
+* As with an installation directly on the host, replacing hardware (e.g. the network adapter or the
+  processor) changes the machine code.
+* Licenses that are not bound to a machine code do not require host network mode.
+
+#### Determining the machine code
+
+Run the following command on the host where the Codabix container will run, using the same image as the
+Codabix container. It prints the machine code that the license needs to be bound to:
+
+```
+docker run --rm --network host --entrypoint codabix ghcr.io/traeger-gmbh/codabix:latest --machinecode
+```
+
+#### Running the container in host network mode
+
+Example when using __docker run__ (`<your-license-code>` represents your license code here):
+
+```
+docker run -d --network host -v codabix-data:/home/codabix/data -e CODABIX_LICENSE_CODE=<your-license-code> ghcr.io/traeger-gmbh/codabix:latest --run-as-service
+```
+
+Example when using __docker-compose__ (`<your-license-code>` represents your license code here):
+
+```
+version: "2"
+services:
+  codabix:
+    image: ghcr.io/traeger-gmbh/codabix:latest
+    network_mode: host
+    volumes:
+      - "codabix-data:/home/codabix/data"
+    environment:
+      CODABIX_ADMIN_PASSWORD: StrongAdminPassword
+      CODABIX_PROJECT_NAME: My CoDaBix project
+      CODABIX_LICENSE_CODE: <your-license-code>
+    command:  --run-as-service
+volumes:
+  codabix-data:
+```
+
+The Codabix web configuration is then available on port 8181 of the host (e.g. `http://<host>:8181`).
+
 ## Building the image
 
 During the build process the installer of Codabix will be downloaded from https://codabix.com and installed in the image.
